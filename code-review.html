@@ -1,370 +1,171 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informal code review | Larimar Abreu</title><link rel="stylesheet" href="style.css"></head><body><header><div class="wrap"><p class="eyebrow">CS 499 · COMPUTER SCIENCE CAPSTONE</p><h1>Larimar Abreu</h1><p>Bloom Planner | Professional ePortfolio</p><nav><a href="index.html">Self-assessment</a><a href="code-review.html" aria-current="page">Code review</a><a href="engineering.html">Software engineering</a><a href="algorithms.html">Algorithms</a><a href="databases.html">Databases</a></nav></div></header><main><h2>Informal code review</h2><p>The original review examines existing functionality, code weaknesses, and planned enhancements across all three categories.</p><p><a href="media/code-review.pptx">Download the 22-slide presentation</a></p><audio controls preload="metadata" src="media/narration.mp3"></audio><p>Audio narration (approximately 30 minutes). The supplied presentation and narration are separate; a synchronized video is still required for the final rubric.</p><h3>Slide content</h3><details><summary>Slide 1</summary><pre>CS 499  /  MILESTONE ONE                                      01 / 22
-My CS 499 code review
-One app, three ways to improve it
-CS 360 EventTracker | Milestone One
-What the app does
-What I noticed
-What I plan to improve
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 2</summary><pre>CS 499  /  MILESTONE ONE                                      02 / 22
-What I built
-A personal event planner with real features
-Accounts • event creation • calendar • categories • favorites • SMS reminders
-ORIGINAL SOURCE  /  MainActivity.java
- 26  public final class MainActivity extends Activity {
- 27      private static final int INK=0xff38324e, MUTED=0xff80768f, LAVENDER=0xffeee6ff;
- 28      private static final int PURPLE=0xff8264bd, CREAM=0xfffffaf7, ROSE=0xffffe6ec;
- 29      private static final String[] CATEGORIES={&quot;Life&quot;,&quot;School&quot;,&quot;Work&quot;,&quot;Wellness&quot;,&quot;Celebrate&quot;};
- 30      private static final String[] ICONS={&quot;✿&quot;,&quot;✎&quot;,&quot;▣&quot;,&quot;♡&quot;,&quot;✦&quot;};
- 31      private Database db;
- 32      private long userId=-1;
- 33      private LinearLayout root;
- 34      private String filter=&quot;All&quot;, search=&quot;&quot;;
- 35      private boolean favoritesOnly=false;
- 36      private final DateTimeFormatter pretty=DateTimeFormatter.ofPattern(&quot;EEE, MMM d&quot;,Locale.US);
- 37  
- 38      @Override public void onCreate(Bundle state) {
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 3</summary><pre>CS 499  /  MILESTONE ONE                                      03 / 22
-How I reviewed it
-Follow the code, not just the screens
-MainActivity.java → Database.java → reminder components
-ORIGINAL SOURCE  /  MainActivity.java
-104      private static final class Event {
-105          long id;String title,day,time,notes,category;boolean favorite;
-106          Event(Cursor c){id=c.getLong(0);title=c.getString(1);day=c.getString(2);time=c.getString(3);
-107              notes=c.getString(4);category=c.getString(5);favorite=c.getInt(6)==1;}
-108      }
-109      private List&lt;Event&gt; events(){List&lt;Event&gt; result=new ArrayList&lt;&gt;();try(Cursor c=db.events(userId)){
-110          while(c.moveToNext())result.add(new Event(c));}return result;}
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 4</summary><pre>CS 499  /  MILESTONE ONE                                      04 / 22
-01 / Software engineering
-The current structure works—but carries a lot
-MainActivity handles presentation, interactions, and application flow
-ORIGINAL SOURCE  /  MainActivity.java
- 26  public final class MainActivity extends Activity {
- 27      private static final int INK=0xff38324e, MUTED=0xff80768f, LAVENDER=0xffeee6ff;
- 28      private static final int PURPLE=0xff8264bd, CREAM=0xfffffaf7, ROSE=0xffffe6ec;
- 29      private static final String[] CATEGORIES={&quot;Life&quot;,&quot;School&quot;,&quot;Work&quot;,&quot;Wellness&quot;,&quot;Celebrate&quot;};
- 30      private static final String[] ICONS={&quot;✿&quot;,&quot;✎&quot;,&quot;▣&quot;,&quot;♡&quot;,&quot;✦&quot;};
- 31      private Database db;
- 32      private long userId=-1;
- 33      private LinearLayout root;
- 34      private String filter=&quot;All&quot;, search=&quot;&quot;;
- 35      private boolean favoritesOnly=false;
- 36      private final DateTimeFormatter pretty=DateTimeFormatter.ofPattern(&quot;EEE, MMM d&quot;,Locale.US);
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 5</summary><pre>CS 499  /  MILESTONE ONE                                      05 / 22
-Engineering / what works
-The code already has useful building blocks
-Helper methods keep repeated UI creation relatively consistent
-ORIGINAL SOURCE  /  MainActivity.java
- 47      private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
- 48      private GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.se…
- 49      private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
- 50      private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGr…
- 51      private TextView text(String value,int size,int color,boolean bold){
- 52          TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
- 53          if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
- 54          t.setGravity(Gravity.CENTER_VERTICAL);t.setIncludeFontPadding(true);return t;
- 55      }
- 56      private void gap(LinearLayout parent,int size){View v=new View(this);parent.addView(v,new LinearLay…
- 57      private void pad(View view,int x,int y){view.setPadding(dp(x),dp(y),dp(x),dp(y));}
- 58      private void screen(String eyebrow,String heading,String description){
- 59          ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(C…
- 60          root=vertical();pad(root,22,28);scroll.addView(root);setContentView(scroll);
- 61          root.addView(text(eyebrow.toUpperCase(Locale.US),12,PURPLE,true));gap(root,7);
- 62          root.addView(text(heading,32,INK,true));gap(root,5);
- 63          root.addView(text(description,14,MUTED,false));gap(root,20);
- 64      }
- 65      private LinearLayout card(LinearLayout target,int color){
- 66          LinearLayout c=vertical();pad(c,16,15);c.setBackground(shape(color,20));
- 67          LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);target.a…
- 68      }
- 69      private Button button(String label,int color,Runnable action){
- 70          Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(14);
- 71          b.setTextColor(color==PURPLE?Color.WHITE:INK);b.setBackgroundTintList(ColorStateList.valueOf(co…
- 72          b.setOnClickListener(v-&gt;action.run());return b;
- 73      }
- 74      private void action(LinearLayout target,String label,int color,Runnable callback){
- 75          Button b=button(label,color,callback);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams…
- 76      }
- 77      private EditText field(LinearLayout parent,String label,int type,String value){
- 78          parent.addView(text(label,13,MUTED,true));gap(parent,5);
- 79          EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(16);e.setInputType(type);
- 80          e.setText(value);e.setSelectAllOnFocus(false);e.setBackground(shape(0xfff5f0f8,12));pad(e,14,13);
- 81          parent.addView(e,new LinearLayout.LayoutParams(-1,dp(52)));gap(parent,14);return e;
- 82      }
- 83      private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 6</summary><pre>CS 499  /  MILESTONE ONE                                      06 / 22
-Engineering / review finding
-Event saving crosses several responsibilities
-Validation → database write → category update → SMS schedule → navigation
-ORIGINAL SOURCE  /  MainActivity.java
-202          action(root,&quot;Save this moment  ♡&quot;,PURPLE,()-&gt;{
-203              String name=title.getText().toString().trim(),date=day.getText().toString(),hour=time.getTe…
-204              if(name.isEmpty()||name.length()&gt;100){toast(&quot;Please use a name between 1 and 100 characters…
-205              try{LocalDateTime.parse(date+&quot;T&quot;+hour);}catch(Exception ex){toast(&quot;Please choose a valid da…
-206              long id=db.saveEvent(userId,e==null?-1:e.id,name,date,hour,notes.getText().toString().trim(…
-207              if(id&lt;0){toast(&quot;Couldn&#x27;t save your event.&quot;);return;}
-208              db.setCategory(userId,id,(String)category.getSelectedItem());
-209              SmsScheduler.cancel(this,id);
-210              if(db.smsEnabled(userId))SmsScheduler.schedule(this,id,name,date,hour,db.phone(userId));
-211              toast(&quot;Your moment is saved ✿&quot;);search=&quot;&quot;;filter=&quot;All&quot;;dashboard();
-212          });
-213          action(root,&quot;Cancel&quot;,ROSE,this::dashboard);
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 7</summary><pre>CS 499  /  MILESTONE ONE                                      07 / 22
-Engineering / security &amp; errors
-Good validation exists; error reporting can improve
-The editor checks names and dates, but some exceptions are ignored
-ORIGINAL SOURCE  /  MainActivity.java
-203              String name=title.getText().toString().trim(),date=day.getText().toString(),hour=time.getTe…
-204              if(name.isEmpty()||name.length()&gt;100){toast(&quot;Please use a name between 1 and 100 characters…
-205              try{LocalDateTime.parse(date+&quot;T&quot;+hour);}catch(Exception ex){toast(&quot;Please choose a valid da…
-206              long id=db.saveEvent(userId,e==null?-1:e.id,name,date,hour,notes.getText().toString().trim(…
-207              if(id&lt;0){toast(&quot;Couldn&#x27;t save your event.&quot;);return;}
-208              db.setCategory(userId,id,(String)category.getSelectedItem());
-209              SmsScheduler.cancel(this,id);
-210              if(db.smsEnabled(userId))SmsScheduler.schedule(this,id,name,date,hour,db.phone(userId));
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 8</summary><pre>CS 499  /  MILESTONE ONE                                      08 / 22
-Engineering / enhancement plan
-Separate responsibilities without rewriting everything
-Extract event logic • centralize validation • improve testability
-ORIGINAL SOURCE  /  MainActivity.java
-188      private void editor(Event e){
-189          screen(&quot;create a little magic&quot;,e==null?&quot;New moment ✦&quot;:&quot;Edit moment ✎&quot;,&quot;Give your plan a name, a…
-190          LinearLayout box=card(root,Color.WHITE);
-191          EditText title=field(box,&quot;EVENT NAME&quot;,InputType.TYPE_CLASS_TEXT,e==null?&quot;&quot;:e.title);
-192          EditText day=field(box,&quot;DATE · TAP TO CHOOSE&quot;,InputType.TYPE_CLASS_DATETIME,e==null?LocalDate.n…
-193          day.setFocusable(false);day.setOnClickListener(v-&gt;{LocalDate date;try{date=LocalDate.parse(day.…
-194              new DatePickerDialog(this,(picker,y,m,d)-&gt;day.setText(String.format(Locale.US,&quot;%04d-%02d-%0…
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 9</summary><pre>CS 499  /  MILESTONE ONE                                      09 / 22
-02 / Algorithms &amp; data structures
-How the app finds the right events
-Events are loaded into a List&lt;Event&gt; and processed in memory
-ORIGINAL SOURCE  /  MainActivity.java
-104      private static final class Event {
-105          long id;String title,day,time,notes,category;boolean favorite;
-106          Event(Cursor c){id=c.getLong(0);title=c.getString(1);day=c.getString(2);time=c.getString(3);
-107              notes=c.getString(4);category=c.getString(5);favorite=c.getInt(6)==1;}
-108      }
-109      private List&lt;Event&gt; events(){List&lt;Event&gt; result=new ArrayList&lt;&gt;();try(Cursor c=db.events(userId)){
-110          while(c.moveToNext())result.add(new Event(c));}return result;}
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 10</summary><pre>CS 499  /  MILESTONE ONE                                      10 / 22
-Algorithms / current search
-Search and filters are already implemented
-Title, date, and notes are searched; category and favorite filters are applied
-ORIGINAL SOURCE  /  MainActivity.java
-151          int shown=0;
-152          for(Event e:all){if(favoritesOnly&amp;&amp;!e.favorite)continue;
-153              if(!filter.equals(&quot;All&quot;)&amp;&amp;!filter.equals(e.category))continue;
-154              String hay=(e.title+&quot; &quot;+e.day+&quot; &quot;+e.notes).toLowerCase(Locale.US);
-155              if(!hay.contains(search.toLowerCase(Locale.US)))continue;
-156              shown++;
-157              String prettyDay=e.day;
-158              try{prettyDay=LocalDate.parse(e.day).format(pretty);}catch(Exception ignored){}
-159              addGridCell(grid,prettyDay,false,()-&gt;detail(e));
-160              addGridCell(grid,(e.favorite?&quot;♥ &quot;:&quot;&quot;)+e.title+&quot;\n&quot;+e.category,false,()-&gt;detail(e));
-161              addGridCell(grid,e.time,false,()-&gt;detail(e));
-162          }
-163          if(shown==0){gap(root,15);root.addView(text(&quot;Nothing here yet ✿ Try another filter or add a mom…
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 11</summary><pre>CS 499  /  MILESTONE ONE                                      11 / 22
-Algorithms / efficiency
-The work grows with the number of events
-Filtering all loaded events is O(n) per pass
-ORIGINAL SOURCE  /  MainActivity.java
-153              if(!filter.equals(&quot;All&quot;)&amp;&amp;!filter.equals(e.category))continue;
-154              String hay=(e.title+&quot; &quot;+e.day+&quot; &quot;+e.notes).toLowerCase(Locale.US);
-155              if(!hay.contains(search.toLowerCase(Locale.US)))continue;
-156              shown++;
-157              String prettyDay=e.day;
-158              try{prettyDay=LocalDate.parse(e.day).format(pretty);}catch(Exception ignored){}
-159              addGridCell(grid,prettyDay,false,()-&gt;detail(e));
-160              addGridCell(grid,(e.favorite?&quot;♥ &quot;:&quot;&quot;)+e.title+&quot;\n&quot;+e.category,false,()-&gt;detail(e));
-161              addGridCell(grid,e.time,false,()-&gt;detail(e));
-162          }
-163          if(shown==0){gap(root,15);root.addView(text(&quot;Nothing here yet ✿ Try another filter or add a mom…
-164          gap(root,12);root.addView(text(&quot;Tap any grid cell to view, edit, favorite or delete a moment.&quot;,…
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 12</summary><pre>CS 499  /  MILESTONE ONE                                      12 / 22
-Algorithms / ordering
-Chronological order comes from SQLite
-ORDER BY day, time, id already sorts the event list
-ORIGINAL SOURCE  /  Database.java
-110      public Cursor events(long userId) {
-111          return getReadableDatabase().rawQuery(
-112                  &quot;SELECT id,title,day,time,details,category,favorite FROM events WHERE user_id=? ORDER B…
-113                  new String[]{String.valueOf(userId)});
-114      }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 13</summary><pre>CS 499  /  MILESTONE ONE                                      13 / 22
-Algorithms / planned changes
-Improve responsiveness and make results predictable
-Debounced search • test edge cases • measure refresh cost
-ORIGINAL SOURCE  /  MainActivity.java
-134          EditText searchField=field(root,&quot;SEARCH EVENTS (NAME, DATE OR NOTES)&quot;,InputType.TYPE_CLASS_TEXT…
-135          searchField.setHint(&quot;Search your plans…&quot;);
-136          searchField.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence…
-137              public void onTextChanged(CharSequence s,int start,int before,int count){search=s.toString(…
-138              public void afterTextChanged(Editable e){} });
-139          action(root,&quot;Search / refresh  ⌕&quot;,LAVENDER,this::dashboard);
-140          HorizontalScrollView scroller=new HorizontalScrollView(this);scroller.setHorizontalScrollBarEna…
-141          LinearLayout chips=horizontal();scroller.addView(chips);root.addView(scroller);
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 14</summary><pre>CS 499  /  MILESTONE ONE                                      14 / 22
-Algorithms / verification
-What would count as an improvement?
-Correct results first; measurable performance second
-ORIGINAL SOURCE  /  MainActivity.java
-112          screen(&quot;bloom  /  my planner&quot;,&quot;Make today lovely ✿&quot;,&quot;Little plans, big memories. One day at a t…
-113          List&lt;Event&gt; all=events();long upcoming=0;Event next=null;
-114          for(Event e:all){try{LocalDateTime when=LocalDateTime.parse(e.day+&quot;T&quot;+e.time);
-115              if(!when.isBefore(LocalDateTime.now())){upcoming++;if(next==null)next=e;}}catch(Exception i…
-116          LinearLayout hero=card(root,LAVENDER);
-117          hero.addView(text(&quot;✦  YOUR NEXT CHAPTER&quot;,12,PURPLE,true));gap(hero,7);
-118          hero.addView(text(next==null?&quot;Something wonderful is coming&quot;:next.title,23,INK,true));
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 15</summary><pre>CS 499  /  MILESTONE ONE                                      15 / 22
-03 / Databases
-SQLite is the foundation of the app
-Two related tables: users and events
-ORIGINAL SOURCE  /  Database.java
- 20      @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
- 21  
- 22      @Override public void onCreate(SQLiteDatabase db) {
- 23          db.execSQL(&quot;CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
- 24                  &quot;username TEXT UNIQUE NOT NULL COLLATE NOCASE, salt TEXT NOT NULL, hash TEXT NOT NULL, …
- 25                  &quot;phone TEXT NOT NULL DEFAULT &#x27;&#x27;, sms_enabled INTEGER NOT NULL DEFAULT 0)&quot;);
- 26          db.execSQL(&quot;CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
- 27                  &quot;user_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, &quot; +
- 28                  &quot;time TEXT NOT NULL, details TEXT NOT NULL DEFAULT &#x27;&#x27;, &quot; +
- 29                  &quot;category TEXT NOT NULL DEFAULT &#x27;Life&#x27;, favorite INTEGER NOT NULL DEFAULT 0, &quot; +
- 30                  &quot;FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)&quot;);
- 31          db.execSQL(&quot;CREATE INDEX idx_events_user_date ON events(user_id,day,time)&quot;);
- 32      }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 16</summary><pre>CS 499  /  MILESTONE ONE                                      16 / 22
-Databases / existing protection
-Some secure practices are already present
-Salted password hashes • parameterized queries • user-scoped operations
-ORIGINAL SOURCE  /  Database.java
- 57      public boolean register(String username, String password) {
- 58          byte[] salt = new byte[16];
- 59          new SecureRandom().nextBytes(salt);
- 60          ContentValues values = new ContentValues();
- 61          values.put(&quot;username&quot;, username.trim());
- 62          values.put(&quot;salt&quot;, Base64.getEncoder().encodeToString(salt));
- 63          values.put(&quot;hash&quot;, passwordHash(password, salt));
- 64          return getWritableDatabase().insert(&quot;users&quot;, null, values) != -1;
- 65      }
- 66  
- 67      public long login(String username, String password) {
- 68          try (Cursor cursor = getReadableDatabase().rawQuery(
- 69                  &quot;SELECT id,salt,hash FROM users WHERE username=? COLLATE NOCASE&quot;,
- 70                  new String[]{username.trim()})) {
- 71              if (!cursor.moveToFirst()) return -1;
- 72              byte[] salt = Base64.getDecoder().decode(cursor.getString(1));
- 73              byte[] expected = cursor.getString(2).getBytes(StandardCharsets.UTF_8);
- 74              byte[] actual = passwordHash(password, salt).getBytes(StandardCharsets.UTF_8);
- 75              return MessageDigest.isEqual(expected, actual) ? cursor.getLong(0) : -1;
- 76          }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 17</summary><pre>CS 499  /  MILESTONE ONE                                      17 / 22
-Databases / write consistency
-An event save currently involves multiple writes
-saveEvent(...) followed by setCategory(...)
-ORIGINAL SOURCE  /  Database.java
- 79      public long saveEvent(long userId, long eventId, String title, String day,
- 80                            String time, String details) {
- 81          ContentValues values = new ContentValues();
- 82          values.put(&quot;user_id&quot;, userId);
- 83          values.put(&quot;title&quot;, title);
- 84          values.put(&quot;day&quot;, day);
- 85          values.put(&quot;time&quot;, time);
- 86          values.put(&quot;details&quot;, details);
- 87          if (eventId &lt; 0) return getWritableDatabase().insert(&quot;events&quot;, null, values);
- 88          int changed = getWritableDatabase().update(&quot;events&quot;, values, &quot;id=? AND user_id=?&quot;,
- 89                  new String[]{String.valueOf(eventId), String.valueOf(userId)});
- 90          return changed &gt; 0 ? eventId : -1;
- 91      }
- 92  
- 93      public void setCategory(long userId, long eventId, String category) {
- 94          ContentValues values = new ContentValues();
- 95          values.put(&quot;category&quot;, category);
- 96          getWritableDatabase().update(&quot;events&quot;, values, &quot;id=? AND user_id=?&quot;,
- 97                  new String[]{String.valueOf(eventId), String.valueOf(userId)});
- 98      }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 18</summary><pre>CS 499  /  MILESTONE ONE                                      18 / 22
-Databases / error handling
-Avoid losing information about failures
-Silent exception handling makes debugging harder
-ORIGINAL SOURCE  /  ReminderReceiver.java
- 13  public final class ReminderReceiver extends BroadcastReceiver {
- 14      @Override public void onReceive(Context context, Intent intent) {
- 15          if (context.checkSelfPermission(Manifest.permission.SEND_SMS)
- 16                  != PackageManager.PERMISSION_GRANTED) return;
- 17          long id = intent.getLongExtra(&quot;event_id&quot;, -1);
- 18          if (id &lt; 0) return;
- 19          try (Database db = new Database(context)) {
- 20              // Verify the event still exists, is opted in, and has not been deleted.
- 21              try (android.database.Cursor c = db.getReadableDatabase().rawQuery(
- 22                      &quot;SELECT e.title,u.phone,e.day,e.time FROM events e &quot; +
- 23                      &quot;JOIN users u ON e.user_id=u.id WHERE e.id=? AND u.sms_enabled=1&quot;,
- 24                      new String[]{String.valueOf(id)})) {
- 25                  if (!c.moveToFirst() || c.getString(1).trim().isEmpty()) return;
- 26                  String title = c.getString(0);
- 27                  String phone = c.getString(1);
- 28                  String message = &quot;EventTracker reminder: &quot; + title + &quot; at &quot; + c.getString(3)
- 29                          + &quot; on &quot; + c.getString(2) + &quot;.&quot;;
- 30                  SmsManager sms;
- 31                  if (Build.VERSION.SDK_INT &gt;= 31) {
- 32                      sms = context.getSystemService(SmsManager.class);
- 33                  } else {
- 34                      sms = SmsManager.getDefault();
- 35                  }
- 36                  if (sms != null) sms.sendTextMessage(phone, null, message, null, null);
- 37              }
- 38          } catch (Exception ignored) {
- 39              // Devices without telephony, SIM service, or SMS access remain usable.
- 40          }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 19</summary><pre>CS 499  /  MILESTONE ONE                                      19 / 22
-Databases / enhancement plan
-Make data operations consistent and testable
-Atomic event saves • stronger result handling • migration tests
-ORIGINAL SOURCE  /  Database.java
- 35      @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
- 36          if (oldVersion &lt; 2) {
- 37              db.execSQL(&quot;ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT &#x27;&#x27;&quot;);
- 38              db.execSQL(&quot;ALTER TABLE users ADD COLUMN sms_enabled INTEGER NOT NULL DEFAULT 0&quot;);
- 39              db.execSQL(&quot;CREATE INDEX IF NOT EXISTS idx_events_user_date ON events(user_id,day,time)&quot;);
- 40          }
- 41          if (oldVersion &lt; 3) {
- 42              db.execSQL(&quot;ALTER TABLE events ADD COLUMN category TEXT NOT NULL DEFAULT &#x27;Life&#x27;&quot;);
- 43              db.execSQL(&quot;ALTER TABLE events ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0&quot;);
- 44          }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 20</summary><pre>CS 499  /  MILESTONE ONE                                      20 / 22
-How I will test the enhancements
-I want proof that the changes actually help
-Unit tests • database tests • before-and-after checks
-ORIGINAL SOURCE  /  Database.java
-100      public void toggleFavorite(long userId, long eventId) {
-101          getWritableDatabase().execSQL(&quot;UPDATE events SET favorite=1-favorite WHERE id=? AND user_id=?&quot;,
-102                  new Object[]{eventId, userId});
-103      }
-104  
-105      public boolean deleteEvent(long userId, long eventId) {
-106          return getWritableDatabase().delete(&quot;events&quot;, &quot;id=? AND user_id=?&quot;,
-107                  new String[]{String.valueOf(eventId), String.valueOf(userId)}) &gt; 0;
-108      }
-109  
-110      public Cursor events(long userId) {
-111          return getReadableDatabase().rawQuery(
-112                  &quot;SELECT id,title,day,time,details,category,favorite FROM events WHERE user_id=? ORDER B…
-113                  new String[]{String.valueOf(userId)});
-114      }
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 21</summary><pre>CS 499  /  MILESTONE ONE                                      21 / 22
-Connecting this to CS 499
-The bigger skill is making thoughtful decisions
-Design • algorithmic reasoning • data integrity • communication • security
-What the app does
-What I noticed
-What I plan to improve
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details><details><summary>Slide 22</summary><pre>CS 499  /  MILESTONE ONE                                      22 / 22
-Final reflection
-Keep what works. Improve what makes growth harder.
-One application can show three different kinds of progress.
-What the app does
-What I noticed
-What I plan to improve
-Source: original CS 360 EventTracker project  •  Presenter notes contain suggested narration</pre></details></main><footer>Larimar Abreu · Southern New Hampshire University · 2026</footer></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Informal Code Review | Larimar Abreu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <div class="wrap">
+        <p class="eyebrow">CS 499 · COMPUTER SCIENCE CAPSTONE</p>
+        <h1>Larimar Abreu</h1>
+        <p>Bloom Planner | Professional ePortfolio</p>
+
+        <nav>
+            <a href="index.html">Self-assessment</a>
+            <a href="code-review.html" aria-current="page">Code review</a>
+            <a href="engineering.html">Software engineering</a>
+            <a href="algorithms.html">Algorithms</a>
+            <a href="databases.html">Databases</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <h2>Informal Code Review</h2>
+
+    <p>
+        This informal code review was completed as part of
+        CS 499 Milestone One. It examines my original
+        CS 360 EventTracker application, which served as
+        the foundation for my enhanced Bloom Planner project.
+    </p>
+
+    <p>
+        Throughout this review, I evaluate the application's
+        existing functionality, identify opportunities for
+        improvement, and explain my planned enhancements
+        across software engineering, algorithms and data
+        structures, and databases.
+    </p>
+
+    <h3>Code Review Video</h3>
+
+    <p>
+        The following 30-minute presentation includes a
+        narrated review of the original source code,
+        technical findings, enhancement strategies,
+        and testing considerations.
+    </p>
+
+    <video controls preload="metadata"
+           style="width:100%; border-radius:12px;">
+        <source
+            src="media/CS499_Code_Review_GitHub.mp4"
+            type="video/mp4">
+        Your browser does not support video playback.
+    </video>
+
+    <p>
+        <a href="media/CS499_Code_Review_GitHub.mp4" download>
+            Download the Full Code Review Video (MP4)
+        </a>
+    </p>
+
+    <h3>Supporting Presentation Materials</h3>
+
+    <p>
+        <a href="media/code-review.pptx" download>
+            Download the 22-Slide Code Review Presentation
+        </a>
+    </p>
+
+    <h3>Audio Narration</h3>
+
+    <p>
+        The standalone audio narration is also available
+        as an alternative way to review the presentation.
+    </p>
+
+    <audio controls preload="metadata" style="width:100%;">
+        <source src="media/narration.mp3" type="audio/mpeg">
+        Your browser does not support audio playback.
+    </audio>
+
+    <h3>Software Design and Engineering</h3>
+
+    <p>
+        The software engineering portion of my review
+        examines the organization of the original
+        application, including the responsibilities of
+        MainActivity, input validation, error handling,
+        and maintainability. My enhancement strategy
+        focuses on separating responsibilities,
+        improving modularity, and making the application
+        easier to test and maintain.
+    </p>
+
+    <p>
+        <a href="engineering.html">
+            View Software Engineering Enhancement
+        </a>
+    </p>
+
+    <h3>Algorithms and Data Structures</h3>
+
+    <p>
+        The algorithms portion evaluates how events are
+        retrieved, searched, filtered, and organized.
+        I examine the efficiency of existing operations
+        and identify opportunities to improve search
+        responsiveness, chronological ordering,
+        and the reliability of filtering operations.
+    </p>
+
+    <p>
+        <a href="algorithms.html">
+            View Algorithms and Data Structures Enhancement
+        </a>
+    </p>
+
+    <h3>Databases</h3>
+
+    <p>
+        The database portion examines the SQLite database,
+        relationships between users and events,
+        password protection, parameterized queries,
+        and data integrity. My enhancement strategy
+        focuses on consistent database operations,
+        atomic event saves, improved error handling,
+        and stronger verification of database behavior.
+    </p>
+
+    <p>
+        <a href="databases.html">
+            View Database Enhancement
+        </a>
+    </p>
+
+    <h3>Professional Reflection</h3>
+
+    <p>
+        Completing this code review allowed me to approach
+        my previous work from a more experienced computer
+        science perspective. Rather than simply focusing
+        on whether the application functioned, I considered
+        its maintainability, efficiency, security,
+        reliability, and potential for future growth.
+    </p>
+
+    <p>
+        This review established the foundation for my
+        three capstone enhancements and demonstrates
+        my ability to evaluate existing software,
+        communicate technical findings, and develop
+        thoughtful solutions to identified problems.
+    </p>
+
+</main>
+
+<footer>
+    Larimar Abreu · Southern New Hampshire University · 2026
+</footer>
+
+</body>
+</html>
